@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk-Engine Loan Gateway</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --error: #ef4444;
+            --success: #22c55e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 550px;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        h2 {
+            margin-top: 0;
+            text-align: center;
+            font-size: 24px;
+        }
+
+        .toggle-container {
+            display: flex;
+            background: var(--background);
+            padding: 4px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: transparent;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            color: #64748b;
+        }
+
+        .toggle-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        .file-dropzone {
+            border: 2px dashed #cbd5e1;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            background: #f8fafc;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .file-dropzone input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-info {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        button.submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button.submit-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .result-box {
+            margin-top: 25px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: 500;
+            display: none;
+            line-height: 1.5;
+        }
+
+        .result-box.eligible {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+        }
+
+        .result-box.rejected {
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Risk-Engine Loan Gateway</h2>
+    
+    <div class="toggle-container">
+        <button type="button" class="toggle-btn active" id="btn-individual" onclick="switchForm('individual')">Individual</button>
+        <button type="button" class="toggle-btn" id="btn-business" onclick="switchForm('business')">Business Entity</button>
+    </div>
+
+    <form id="loanForm" onsubmit="sendDataToBackend(event)">
+        
+        <div style="background: #f1f5f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #e2e8f0;">
+            <div class="form-group">
+                <label for="sys-interest-rate" style="color: #475569; font-weight: 600;">Target Interest Rate (%)</label>
+                <input type="number" id="sys-interest-rate" min="0" value="33" required style="background: white;">
+            </div>
+            <div class="form-group">
+                <label for="sys-loan-amount" style="color: #475569; font-weight: 600;">Amount Requested (₦)</label>
+                <input type="number" id="sys-loan-amount" min="1" placeholder="e.g. 500000" required style="background: white;">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="sys-loan-tenor" style="color: #475569; font-weight: 600;">Loan Tenor (Months)</label>
+                <select id="sys-loan-tenor" style="background: white;">
+                    <option value="3">3 Months</option>
+                    <option value="6" selected>6 Months</option>
+                    <option value="9">9 Months</option>
+                    <option value="12">12 Months</option>
+                    <option value="18">18 Months</option>
+                    <option value="24">24 Months</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="individual-fields">
+            <div class="form-group">
+                <label for="ind-name">Full Name</label>
+                <input type="text" id="ind-name" required>
+            </div>
+            <div class="form-group">
+                <label for="ind-age">Age</label>
+                <input type="number" id="ind-age" min="18" placeholder="Max 55" required>
+            </div>
+            <div class="form-group">
+                <label for="ind-monthly-income">Manual Monthly Income (₦) <span style="font-weight:normal; color:#64748b;">(Optional if uploading PDF)</span></label>
+                <input type="number" id="ind-monthly-income" min="0">
+            </div>
+        </div>
+
+        <div id="business-fields" class="hidden">
+            <div class="form-group">
+                <label for="biz-name">Business Name</label>
+                <input type="text" id="biz-name">
+            </div>
+            <div class="form-group">
+                <label for="biz-turnover">Annual Turnover (₦)</label>
+                <input type="number" id="biz-turnover" min="0">
+            </div>
+            <div class="form-group">
+                <label for="biz-profit">Monthly Gross Profit (₦)</label>
+                <input type="number" id="biz-profit" min="0">
+            </div>
+            <div class="form-group">
+                <label for="biz-location">Business Location</label>
+                <select id="biz-location">
+                    <option value="Lagos">Lagos (Tier 1)</option>
+                    <option value="Abuja">Abuja (Tier 1)</option>
+                    <option value="PH">Port Harcourt (Tier 1)</option>
+                    <option value="Other_Tier2">Other Cities (Tier 2)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="biz-sector">Industry Sector</label>
+                <select id="biz-sector">
+                    <option value="fmcg">FMCG / Retail Sale</option>
+                    <option value="healthcare">Healthcare / Pharmaceuticals</option>
+                    <option value="tech">Tech / Corporate Services</option>
+                    <option value="logistics">Logistics / Transport</option>
+                    <option value="agriculture">Agriculture / Agro-Allied</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Statement of Account (PDF or Excel)</label>
+            <div class="file-dropzone">
+                <span id="upload-prompt" style="font-weight: 500; color: #475569; font-size: 14px;">📄 Click or Drag file to attach statement</span>
+                <div class="file-info" id="file-details">Accepted formats: PDF, XLS, XLSX (Max: 10MB)</div>
+                <input type="file" id="statement-file" accept=".pdf, .xls, .xlsx" onchange="handleFileSelection()" required>
+            </div>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submit-text">Transmit Data & Analyze</button>
+    </form>
+
+    <div id="result" class="result-box"></div>
+</div>
+
+<script>
+    let currentType = 'individual';
+
+    function handleFileSelection() {
+        const fileInput = document.getElementById('statement-file');
+        const promptSpan = document.getElementById('upload-prompt');
+        if (fileInput.files.length > 0) {
+            promptSpan.innerHTML = `✅ Ready: ${fileInput.files[0].name}`;
+            promptSpan.style.color = "var(--success)";
+        }
+    }
+
+    function switchForm(type) {
+        currentType = type;
+        document.getElementById('btn-individual').classList.toggle('active', type === 'individual');
+        document.getElementById('btn-business').classList.toggle('active', type === 'business');
+        
+        document.getElementById('individual-fields').classList.toggle('hidden', type !== 'individual');
+        document.getElementById('business-fields').classList.toggle('hidden', type !== 'business');
+        
+        setRequired('individual', type === 'individual');
+        setRequired('business', type === 'business');
+        document.getElementById('result').style.display = 'none';
+    }
+
+    function setRequired(type, isRequired) {
+        if(type === 'individual') {
+            document.getElementById('ind-name').required = isRequired;
+            document.getElementById('ind-age').required = isRequired;
+        } else {
+            document.getElementById('biz-name').required = isRequired;
+            document.getElementById('biz-turnover').required = isRequired;
+            document.getElementById('biz-profit').required = isRequired;
+        }
+    }
+
+    async function sendDataToBackend(event) {
+        event.preventDefault();
+        
+        const resultDiv = document.getElementById('result');
+        const submitBtn = document.getElementById('submit-text');
+        
+        resultDiv.style.display = 'none';
+        submitBtn.innerText = "Processing Document Layer...";
+        submitBtn.disabled = true;
+
+        const payload = new FormData();
+        
+        payload.append('profile_type', currentType);
+        payload.append('interest_rate', document.getElementById('sys-interest-rate').value);
+        payload.append('requested_amount', document.getElementById('sys-loan-amount').value);
+        payload.append('tenor_months', document.getElementById('sys-loan-tenor').value);
+        
+        if (currentType === 'individual') {
+            payload.append('name', document.getElementById('ind-name').value);
+            payload.append('age', document.getElementById('ind-age').value);
+            payload.append('monthly_income', document.getElementById('ind-monthly-income').value || 0);
+        } else {
+            payload.append('business_name', document.getElementById('biz-name').value);
+            payload.append('annual_turnover', document.getElementById('biz-turnover').value);
+            payload.append('monthly_gross_profit', document.getElementById('biz-profit').value);
+            payload.append('location', document.getElementById('biz-location').value);
+            payload.append('sector', document.getElementById('biz-sector').value);
+        }
+
+        const fileInput = document.getElementById('statement-file');
+        if(fileInput.files.length > 0) {
+            payload.append('statement_file', fileInput.files[0]);
+        }
+
+        try {
+            const response = await fetch('http://127.0.0.1:8000/evaluate-credit', {
+                method: 'POST',
+                body: payload
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || data.eligible === false) {
+                resultDiv.className = 'result-box rejected';
+                resultDiv.innerHTML = `
+                    <strong>❌ Application Declined</strong><br><br>
+                    • Reason: ${data.reason}<br>
+                    • Absolute Maximum Eligibility: <strong>₦${data.max_gross_loan ? data.max_gross_loan.toLocaleString() : '0.00'}</strong><br>
+                    • Income Evaluated: ₦${data.income_used_for_decision ? data.income_used_for_decision.toLocaleString() : '0.00'}
+                `;
+            } else {
+                resultDiv.className = 'result-box eligible';
+                resultDiv.innerHTML = `
+                    <strong>✅ Application Approved!</strong><br><br>
+                    • Requested Amount: ₦${data.requested_amount.toLocaleString()}<br>
+                    • Max Approved Eligibility: <strong>₦${data.max_gross_loan.toLocaleString()}</strong><br>
+                    <hr style="border:0; border-top:1px dashed #bbf7d0; margin:10px 0;">
+                    • Net Take-Home Disbursement: <strong>₦${data.net_disbursement.toLocaleString()}</strong><br>
+                    • Monthly Repayment Obligation: <strong>₦${data.monthly_repayment.toLocaleString()}/month</strong> for ${data.tenor_months} months<br>
+                    <small style="color: #166534;">(Income baseline used: ₦${data.income_used_for_decision.toLocaleString()})</small>
+                `;
+            }
+        } catch (error) {
+            resultDiv.className = 'result-box rejected';
+            resultDiv.innerHTML = `<strong>Network Connection Error:</strong> Verify backend server.py is running.`;
+        } finally {
+            submitBtn.innerText = "Transmit Data & Analyze";
+            submitBtn.disabled = false;
+            resultDiv.style.display = 'block';
+        }
+    }
+</script>
+</body>
+</html>
